@@ -1,23 +1,30 @@
-# mq-mcp wiki
+# mq-mcp Wiki
 
-Local MCP server experiments and tooling for macOS.
+mq-mcp is a local deterministic AI execution runtime for engineering workflows.
 
-## Pages
+This wiki is synced from the current repository docs and generated contracts.
+The README advertises v1.10.0 as the learning contract layer release, and
+`docs/tool_contracts.json` is the current tool metadata source of truth with 95
+tools.
 
-- [Installation](Installation) — clone, dependencies, validation
-- [MCP Tools](MCP-Tools) — all 13 tools with scope and risk
-- [Security Model](Security-Model) — path safety, file update policy, external path allowlist
-- [Roadmap](Roadmap) — version history and upcoming work
+## Core Pages
 
-## Quick start
+- [Installation](Installation)
+- [Roadmap](Roadmap)
+- [MCP Tools](MCP-Tools)
+- [Security Model](Security-Model)
+- [Runtime Contract](Runtime-Contract)
+- [Orchestration Contract](Orchestration-Contract)
+- [Learning Contract](Learning-Contract)
+- [Learn Ollama](Learn-Ollama)
+- [Stability](Stability)
+- [Troubleshooting](Troubleshooting)
 
-```bash
-git clone https://github.com/MCamner/mq-mcp.git
-cd mq-mcp/mq-mcp
-uv sync
-uv run python bridge.py --tools
-```
+## Source of Truth
 
-## Latest release
+The repository docs remain authoritative:
 
-[0.2.1](https://github.com/MCamner/mq-mcp/releases/tag/0.2.1) — Bridget identity + explicit external path safety
+- `README.md` for product status, quick start, validation, and tool overview
+- `ROADMAP.md` for current phase and release direction
+- `docs/RUNTIME_CONTRACT.md` for runtime identity and execution boundaries
+- `docs/TOOL_SAFETY.md` and `docs/TOOL_INVENTORY.md` for tool safety and tool count

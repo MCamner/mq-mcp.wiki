@@ -1,85 +1,138 @@
 # Security Model
 
-`mq-mcp` is local-first and experimental. All tools run on your own machine. No data is sent anywhere except OpenAI API calls made by the bridge.
+mq-mcp uses explicit safety metadata for each exposed tool.
 
-## Two-tier path model
+Current contract source: `docs/tool_contracts.json` (95 tools).
 
-Tools are split into two resolver categories:
+## Safety Classes
 
-### Repo-scoped (`resolve_repo_file`)
+### Class A - read-only / deterministic
 
-Accepts only repo-relative paths. Raises `ValueError` if the resolved path falls outside `REPO_ROOT`.
+35 tools.
 
-Tools: `read_repo_file`, `list_repo_files`, `search_repo`, `git_diff`, `analyze_csv`, `update_repo_file`
-
-### Allowed-path (`resolve_allowed_local_file`)
-
-Accepts repo-relative or absolute paths. External paths must be within a directory listed in `MQ_MCP_ALLOWED_PATHS`. Raises `ValueError` on traversal outside all allowed roots.
-
-Tools: `analyze_guitar_pro`, `open_in_app`, `edit_image`
-
-## Configuring external access
-
-Set `MQ_MCP_ALLOWED_PATHS` in `mq-mcp/.env` as a colon-separated list of absolute directories:
-
-```bash
-MQ_MCP_ALLOWED_PATHS="/Users/you/Music:/Users/you/Pictures"
-```
-
-Leaving it unset restricts those tools to the repo root. See `.env.example` for the full template.
-
-## Tool safety matrix
-
-| Tool | Access | Write | Notes |
+| Tool | Resolver | Writes | Subprocess |
 | --- | --- | --- | --- |
-| `get_system_resources` | Local system | No | CPU, memory, disk |
-| `read_repo_file` | Repo root | No | Scoped to repo |
-| `list_repo_files` | Repo root | No | Scoped to repo |
-| `search_repo` | Repo root | No | git grep, read-only |
-| `git_status` | Git metadata | No | Read-only |
-| `git_diff` | Git metadata | No | Read-only |
-| `validate_project` | Local command | No | Runs validate.sh |
-| `update_repo_file` | Repo root | Yes | Exact replacement only, no auto-commit |
-| `analyze_csv` | Repo root | No | CSV analysis |
-| `analyze_guitar_pro` | Repo + MQ_MCP_ALLOWED_PATHS | No | Guitar Pro analysis |
-| `open_in_app` | Repo + MQ_MCP_ALLOWED_PATHS | No | Opens file externally |
-| `edit_image` | Repo + MQ_MCP_ALLOWED_PATHS | Yes | Writes edited output |
-| `run_mqlaunch` | Local command | Potentially | Review before use |
+| `analyze_csv` | `resolve_repo_file` | no | no |
+| `detect_architecture_drift` | `none` | no | no |
+| `get_architecture_decision` | `none` | no | no |
+| `get_last_review` | `resolve_repo_file` | no | no |
+| `get_learning` | `none` | no | no |
+| `get_semantic_memory` | `none` | no | no |
+| `git_diff` | `run_repo_command` | no | yes |
+| `git_status` | `run_repo_command` | no | yes |
+| `learning_status` | `none` | no | no |
+| `list_architecture_decisions` | `none` | no | no |
+| `list_architecture_docs` | `none` | no | no |
+| `list_learnings` | `none` | no | no |
+| `list_local_repos` | `none` | no | no |
+| `list_openable_apps` | `none` | no | no |
+| `list_repo_files` | `none` | no | no |
+| `list_review_contracts` | `none` | no | no |
+| `list_review_history` | `none` | no | no |
+| `list_review_skills` | `none` | no | no |
+| `list_semantic_memory` | `none` | no | no |
+| `promote_learning` | `none` | no | no |
+| `read_repo_file` | `resolve_repo_file` | no | no |
+| `repo_signal_status` | `none` | no | no |
+| `review_architecture_doc` | `resolve_repo_file` | no | no |
+| `review_diff` | `none` | no | no |
+| `review_file` | `resolve_repo_file` | no | no |
+| `review_repo` | `none` | no | no |
+| `review_runtime_contract` | `none` | no | no |
+| `risk_review_diff` | `none` | no | no |
+| `risk_review_file` | `resolve_repo_file` | no | no |
+| `search_learnings` | `none` | no | no |
+| `search_repo` | `run_repo_command` | no | yes |
+| `search_semantic_memory` | `none` | no | no |
+| `summarize_learnings` | `none` | no | no |
+| `tool_safety_report` | `none` | no | no |
+| `validate_orchestration_contract` | `none` | no | no |
 
-## File update policy
+### Class B - read-only with external access
 
-`update_repo_file` is intentionally limited:
+15 tools.
 
-- Only writes inside the repository root
-- Only updates allowed text-like files (`.md`, `.txt`, `.py`, `.sh`, `.toml`, `.yaml`, `.yml`, `.json`, `.html`, `.css`, `.js`)
-- Blocks `.env`, `.env.local`, `.envrc`, `uv.lock`
-- Blocks paths inside `.git`, `.venv`, `__pycache__`, `node_modules`
-- Requires non-empty `old_text`
-- Refuses if no exact match is found
-- Refuses if the match appears more than once
-- Never commits changes automatically
+| Tool | Resolver | Writes | Subprocess |
+| --- | --- | --- | --- |
+| `analyze_guitar_pro` | `resolve_allowed_local_file` | no | no |
+| `check_port` | `none` | no | yes |
+| `find_large_files` | `none` | no | yes |
+| `find_recent_files` | `none` | no | yes |
+| `get_battery_status` | `none` | no | yes |
+| `get_clipboard` | `none` | no | no |
+| `get_public_ip` | `none` | no | no |
+| `get_system_resources` | `none` | no | no |
+| `get_todays_events` | `none` | no | yes |
+| `get_wifi_info` | `none` | no | yes |
+| `list_running_apps` | `none` | no | yes |
+| `repo_signal_analyze` | `resolve_allowed_local_file` | no | yes |
+| `repo_signal_checklist` | `resolve_allowed_local_file` | no | yes |
+| `repo_signal_doctor_json` | `resolve_allowed_local_file` | no | yes |
+| `repo_signal_inspect` | `resolve_allowed_local_file` | no | yes |
 
-## Git policy
+### Class C - write-capable / controlled scope
 
-The bridge may inspect Git state and show diffs. It does not:
+14 tools.
 
-- Run arbitrary shell commands
-- Commit automatically
-- Push automatically
-- Delete files without explicit human review
+| Tool | Resolver | Writes | Subprocess |
+| --- | --- | --- | --- |
+| `bootstrap_learning_memory` | `none` | yes | no |
+| `bootstrap_semantic_memory` | `none` | yes | no |
+| `build_repo_context` | `none` | yes | yes |
+| `edit_image` | `resolve_allowed_local_file` | yes | no |
+| `export_symbol_index` | `none` | yes | no |
+| `extract_coding_conventions` | `none` | yes | no |
+| `learn_from_diff` | `none` | yes | yes |
+| `learn_from_review` | `resolve_repo_file` | yes | no |
+| `record_architecture_decision` | `resolve_repo_file` | yes | no |
+| `record_learning` | `none` | yes | no |
+| `set_clipboard` | `none` | yes | yes |
+| `store_semantic_memory` | `none` | yes | no |
+| `take_screenshot` | `none` | yes | yes |
+| `update_repo_file` | `resolve_repo_file` | yes | no |
 
-## Validation
+### Class D - subprocess, shell, or app side effects
 
-```bash
-./scripts/validate.sh
-uv --directory mq-mcp run pytest ../tests -v
-```
+31 tools.
 
-## Safe workflow
+| Tool | Resolver | Writes | Subprocess |
+| --- | --- | --- | --- |
+| `create_note` | `none` | no | yes |
+| `hal_repo_report` | `none` | no | yes |
+| `lock_screen` | `none` | no | yes |
+| `open_app` | `none` | no | yes |
+| `open_chrome` | `none` | no | yes |
+| `open_finder` | `none` | no | yes |
+| `open_in_app` | `resolve_allowed_local_file` | no | yes |
+| `open_messages` | `none` | no | yes |
+| `open_repo_terminal` | `none` | no | yes |
+| `open_spotify` | `none` | no | yes |
+| `open_terminal` | `none` | no | yes |
+| `open_url` | `none` | no | yes |
+| `open_vscode` | `none` | no | yes |
+| `run_mqlaunch` | `none` | no | yes |
+| `run_mqlaunch_ask` | `none` | no | yes |
+| `run_mqlaunch_bundle` | `none` | yes | yes |
+| `run_mqlaunch_demo` | `none` | no | yes |
+| `run_mqlaunch_doctor` | `none` | no | yes |
+| `run_mqlaunch_perf` | `none` | no | yes |
+| `run_mqlaunch_release_check` | `none` | no | yes |
+| `run_mqlaunch_selftest` | `none` | no | yes |
+| `run_mqlaunch_system_check` | `none` | no | yes |
+| `run_mqlaunch_version` | `none` | no | yes |
+| `run_tests` | `none` | no | yes |
+| `set_reminder` | `none` | no | yes |
+| `set_volume` | `none` | no | yes |
+| `set_wallpaper` | `none` | no | yes |
+| `show_notification` | `none` | no | yes |
+| `speak_text` | `none` | no | yes |
+| `toggle_dark_mode` | `none` | no | yes |
+| `validate_project` | `none` | no | yes |
 
-1. Inspect — read files, check git status
-2. Propose — bridge suggests changes
-3. Update — exact text replacement only
-4. Diff — bridge shows what changed
-5. Review — human reads the diff
-6. Commit — human decides when to commit
+## Boundary Rules
+
+- Repo-scoped file access must stay inside the configured repository root.
+- External local file access is only valid for explicitly allowed roots.
+- Write-capable tools are controlled and documented as side-effecting.
+- Subprocess and app-opening tools are treated as higher-risk operations.
+- Generated metadata is the source of truth for tool count, write behavior, subprocess behavior, and resolver mapping.
